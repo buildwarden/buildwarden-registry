@@ -1,0 +1,63 @@
+name: ci
+
+# The repository's CI. ci-ok is the one check its rulesets require: it passes
+# only when every job it needs passed or was skipped.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: make test
+
+  registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go build -o "$RUNNER_TEMP/registry" ./cmd/registry
+      - name: every entry is valid
+        run: '"$RUNNER_TEMP/registry" check'
+      - name: the registry compiles
+        run: '"$RUNNER_TEMP/registry" compile -out "$RUNNER_TEMP/dist"'
+      - name: no entry changed but to be yanked
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: '"$RUNNER_TEMP/registry" immutable -base "$BASE"'
+      - name: each new entry's location gives its digest
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          git diff --name-only --diff-filter=A "$BASE" -- drivers | tee "$RUNNER_TEMP/added"
+          if [ -s "$RUNNER_TEMP/added" ]; then
+            xargs "$RUNNER_TEMP/registry" fetch < "$RUNNER_TEMP/added"
+          fi
+
+  ci-ok:
+    needs: [go, registry]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS"
