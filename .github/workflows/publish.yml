@@ -19,10 +19,13 @@ on:
 permissions:
   contents: read
 
-# One run at a time, and none is cancelled part way. Of the runs that wait,
-# GitHub keeps the newest, whose commit has every entry of the others.
+# One run at a time, and none is cancelled, running or waiting. By default a run
+# that starts to wait cancels the one that waits already: an old run that is run
+# again would cancel the newest commit's, then deploy nothing itself. With all of
+# them kept, in whatever order they run, the deploy job passes over the old ones.
 concurrency:
   group: publish
+  queue: max
   cancel-in-progress: false
 
 jobs:

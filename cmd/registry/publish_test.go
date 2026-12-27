@@ -43,6 +43,16 @@ func TestOneBranchPublishes(t *testing.T) {
 	}
 }
 
+// TestNoRunIsCancelled: the newest commit's run publishes whatever else runs or
+// waits. Without queue: max an old run that is run again cancels it while it
+// waits, and with cancel-in-progress a deployment stops part way.
+func TestNoRunIsCancelled(t *testing.T) {
+	got := one(t, readFile(t, publishWorkflow), `(?ms)^concurrency:\n(.*?)\n\n`)
+	if want := "  group: publish\n  queue: max\n  cancel-in-progress: false"; got != want {
+		t.Errorf("the workflow's concurrency is\n%s\nwant\n%s", got, want)
+	}
+}
+
 // TestOneAddress: the files awaited, the suite's run and the README are of
 // one address.
 func TestOneAddress(t *testing.T) {

@@ -91,7 +91,8 @@ not at all: when an entry is refused, or is already here, nothing is pushed,
 and the fix is a new release of the driver. It works in a temporary worktree,
 so your checkout is not touched. `-base <branch>` adds to another branch than
 the one that is published. It exits 0 when the pull request is open, 1 when
-anything stopped it, and 2 when it is called wrongly.
+anything stopped it, and 2 when it is called wrongly; `go run` itself exits 1
+for both failures.
 
 ## Withdrawing an entry
 
@@ -125,7 +126,9 @@ it was for up to 10 minutes after a merge. The address itself has no page and
 answers 404, as does every name the registry does not have.
 
 A failed run is run again from its page. Only the branch's newest commit is
-deployed, so running an old one again changes nothing.
+deployed, so running an old one again changes nothing on the site. The old run
+may still fail: when only its last job, `served`, is run again, it waits 15
+minutes for files that a newer commit has replaced.
 
 When the componentization program lands, `main` becomes the publishing branch:
 
