@@ -4,9 +4,12 @@
 //	registry compile -out <dir>    check, then write the files a client reads
 //	registry immutable -base <ref> no entry changed since <ref> but to be yanked
 //	registry fetch <entry>...      each entry's location gives its digest
+//	registry add [-base <branch>] <owner>/<repository> <tag>
+//	                               a pull request with the entries of a driver's release
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"flag"
@@ -16,14 +19,17 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"os/signal"
 	"reflect"
 	"strings"
 	"time"
 )
 
+const addUsage = "add [-base <branch>] <owner>/<repository> <tag>"
+
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: registry check | compile -out <dir> | immutable -base <ref> | fetch <entry>...")
+		fmt.Fprintln(os.Stderr, "usage: registry check | compile -out <dir> | immutable -base <ref> | fetch <entry>... | "+addUsage)
 		os.Exit(2)
 	}
 	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
@@ -49,10 +55,21 @@ func main() {
 	case "fetch":
 		fs.Parse(os.Args[2:])
 		for _, p := range fs.Args() {
-			if err := fetch(p); err != nil {
+			if err := fetch(context.Background(), p); err != nil {
 				problems = append(problems, fmt.Sprintf("%s: %v", p, err))
 			}
 		}
+	case "add":
+		base := fs.String("base", publishingBranch, "the branch to add the release to")
+		fs.Parse(os.Args[2:])
+		if fs.NArg() != 2 || !repositoryRE.MatchString(fs.Arg(0)) {
+			fmt.Fprintln(os.Stderr, "usage: registry "+addUsage)
+			os.Exit(2)
+		}
+		// Interrupted, it still removes its worktree.
+		ctx, done := signal.NotifyContext(context.Background(), os.Interrupt)
+		problems = add(ctx, *root, *base, fs.Arg(0), fs.Arg(1), os.Stdout)
+		done()
 	default:
 		problems = []string{"unknown command " + os.Args[1]}
 	}
@@ -111,7 +128,7 @@ func immutable(root, base string) []string {
 }
 
 // fetch downloads an entry's location and compares its digest.
-func fetch(path string) error {
+func fetch(ctx context.Context, path string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -127,7 +144,11 @@ func fetch(path string) error {
 	want := strings.TrimPrefix(u.Fragment, "sha256:")
 	u.Fragment = ""
 	client := &http.Client{Timeout: 10 * time.Minute}
-	resp, err := client.Get(u.String())
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}

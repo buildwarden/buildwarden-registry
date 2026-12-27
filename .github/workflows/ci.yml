@@ -4,9 +4,9 @@ name: ci
 # only when every job it needs passed or was skipped.
 on:
   push:
-    branches: [main]
+    branches: [main, 'program/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'program/**']
 
 permissions:
   contents: read
@@ -36,8 +36,8 @@ jobs:
       - run: go build -o "$RUNNER_TEMP/registry" ./cmd/registry
       - name: every entry is valid
         run: '"$RUNNER_TEMP/registry" check'
-      - name: the registry compiles
-        run: '"$RUNNER_TEMP/registry" compile -out "$RUNNER_TEMP/dist"'
+      - name: the registry compiles, and what it compiles passes the driver-registry suite
+        run: make conformance
       - name: no entry changed but to be yanked
         if: github.event_name == 'pull_request'
         env:

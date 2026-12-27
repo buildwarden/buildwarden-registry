@@ -1,0 +1,134 @@
+name: publish
+
+# Publishes the registry: the compiled files, as this repository's GitHub Pages
+# site. It runs on a push to the one branch that publishes, which registry add
+# has as its default base too (publishingBranch in cmd/registry/add.go): two
+# branches that both published would replace each other's entries.
+#
+# A failed run is run again from its page. Nothing is rolled back: an entry
+# that was served must go on being served (REG-30).
+#
+# Hardening: the deploy job alone has a token that can write, for Pages only,
+# and it checks out nothing and runs nothing of this repository. Actions are
+# pinned by full commit SHA, checkouts keep no credentials, no cache is
+# restored, and every job has a timeout.
+on:
+  push:
+    branches: [program/componentization]
+
+permissions:
+  contents: read
+
+# One run at a time, and none is cancelled, running or waiting. By default a run
+# that starts to wait cancels the one that waits already: an old run that is run
+# again would cancel the newest commit's, then deploy nothing itself. With all of
+# them kept, in whatever order they run, the deploy job passes over the old ones.
+concurrency:
+  group: publish
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ steps.name.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: make check
+      - run: make conformance
+      # deploy-pages refuses a run with two artifacts of one name, which a run
+      # of every job again would make.
+      - id: name
+        run: echo "artifact=site-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          name: ${{ steps.name.outputs.artifact }}
+          path: dist
+          # For the deployment to be run again.
+          retention-days: 30
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      newest: ${{ steps.head.outputs.newest }}
+    steps:
+      # An old run that is run again would serve the registry without the
+      # entries added since.
+      - name: this commit is the branch's newest
+        id: head
+        shell: bash
+        run: |
+          line=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF")
+          head=${line%%[[:space:]]*}
+          if [ -z "$head" ]; then
+            echo "::error::$GITHUB_REF is not on $GITHUB_REPOSITORY"
+            exit 1
+          fi
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "newest=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Not deployed: $GITHUB_SHA is no longer the newest commit of $GITHUB_REF, which is $head. That commit's run publishes."
+          fi
+      - if: steps.head.outputs.newest == 'true'
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
+
+  # A failure here leaves the site deployed and the run red.
+  served:
+    needs: [build, deploy]
+    if: needs.deploy.outputs.newest == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: ${{ runner.temp }}
+      - run: mkdir dist && tar -xf "$RUNNER_TEMP/artifact.tar" -C dist
+      # Pages lets a copy of a file be kept for 10 minutes, so an old one, or
+      # none, may be served for that long.
+      - name: the address serves the compiled files
+        shell: bash
+        env:
+          BASE: https://buildwarden.github.io/buildwarden-registry/
+          WAIT_SECONDS: 900
+          EVERY_SECONDS: 15
+        run: |
+          files=$(cd dist && find . -type f | sed 's|^\./||' | sort)
+          for file in $files; do
+            until curl -fsS --max-time 30 "$BASE$file" | cmp - "dist/$file"; do
+              if [ "$SECONDS" -ge "$WAIT_SECONDS" ]; then
+                echo "::error::$BASE$file is not the compiled file after $WAIT_SECONDS seconds"
+                exit 1
+              fi
+              sleep "$EVERY_SECONDS"
+            done
+            echo "$file is served"
+          done
+      - run: go -C conformance/driver-registry tool bw-conformance-driver-registry run -target ../targets/published.toml
