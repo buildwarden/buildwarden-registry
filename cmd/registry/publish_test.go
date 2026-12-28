@@ -66,15 +66,15 @@ func TestOneAddress(t *testing.T) {
 	}
 }
 
-// step runs the script of the publish workflow's step of a name, as GitHub
-// runs one of `shell: bash`. The deploy job runs no file of the repository, so
-// its script is in the workflow, and tested there.
-func step(t *testing.T, name, dir string, env ...string) (string, error) {
+// step runs the script of a workflow's step of a name, as GitHub runs one of
+// `shell: bash`. The deploy job runs no file of the repository, so its script is
+// in the workflow, and tested there.
+func step(t *testing.T, workflow, name, dir string, env ...string) (string, error) {
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("the workflow's steps run on Linux")
 	}
-	_, rest, ok := strings.Cut(readFile(t, publishWorkflow), "- name: "+name+"\n")
+	_, rest, ok := strings.Cut(readFile(t, workflow), "- name: "+name+"\n")
 	if !ok {
 		t.Fatalf("no step %q", name)
 	}
@@ -128,7 +128,7 @@ func TestOnlyTheNewestCommitIsDeployed(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			output := filepath.Join(t.TempDir(), "output")
-			out, err := step(t, "this commit is the branch's newest", dir,
+			out, err := step(t, publishWorkflow, "this commit is the branch's newest", dir,
 				"GITHUB_SERVER_URL="+dir, "GITHUB_REPOSITORY=owner/registry",
 				"GITHUB_REF=refs/heads/"+c.ref, "GITHUB_SHA="+c.sha, "GITHUB_OUTPUT="+output)
 			got, _ := os.ReadFile(output)
@@ -170,7 +170,7 @@ func TestServedWaits(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			out, err := step(t, "the address serves the compiled files", dir,
+			out, err := step(t, publishWorkflow, "the address serves the compiled files", dir,
 				"BASE="+server.URL+"/", "WAIT_SECONDS="+c.wait, "EVERY_SECONDS=0.1")
 			if (err != nil) != c.fails {
 				t.Errorf("err %v\n%s", err, out)
