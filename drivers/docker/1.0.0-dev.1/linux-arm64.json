@@ -1,0 +1,18 @@
+{
+  "name": "docker",
+  "version": "1.0.0-dev.1",
+  "spec_version": [
+    1
+  ],
+  "host": "linux/arm64",
+  "guests": [
+    "container:linux/arm64"
+  ],
+  "external": {
+    "executables": [
+      "docker"
+    ],
+    "instructions": "https://github.com/buildwarden/buildwarden-driver-container/blob/v1.0.0-dev.1/docs/guide.md#requirements"
+  },
+  "location": "https://github.com/buildwarden/buildwarden-driver-container/releases/download/v1.0.0-dev.1/warden-driver-container-linux-arm64#sha256:64d57ecc0992b56dfb7bd17dca4a57a7b385393a9b2ecfb181b7df7d1b800bbe"
+}
