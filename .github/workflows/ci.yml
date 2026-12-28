@@ -12,7 +12,36 @@ permissions:
   contents: read
 
 jobs:
+  # Whether a pull request changes nothing outside drivers/. Only a yes is
+  # given: when git cannot compare, there is no answer, and go runs.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      entries_only: ${{ steps.diff.outputs.entries_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # From the merge base (...), so that what the base gained since is not
+      # taken for the pull request's. A file moved out of drivers/ is a new file
+      # outside it, and one moved in is a file gone from outside it.
+      - name: only entries changed
+        id: diff
+        shell: bash
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          if git diff --quiet "$BASE...HEAD" -- . ':(exclude)drivers/'; then
+            echo "entries_only=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Tests the tool, not the entries, which the registry job checks. It runs
+  # unless changes answered: on a push, and when changes failed, too.
   go:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.entries_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +83,7 @@ jobs:
           fi
 
   ci-ok:
-    needs: [go, registry]
+    needs: [changes, go, registry]
     if: always()
     runs-on: ubuntu-latest
     steps:
