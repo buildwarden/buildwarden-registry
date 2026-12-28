@@ -1,0 +1,20 @@
+{
+  "name": "qemu",
+  "version": "1.0.0-dev.1",
+  "spec_version": [
+    1
+  ],
+  "host": "linux/amd64",
+  "guests": [
+    "vm:linux/amd64",
+    "vm:windows/amd64"
+  ],
+  "external": {
+    "executables": [
+      "qemu-system-x86_64",
+      "qemu-img"
+    ],
+    "instructions": "https://github.com/buildwarden/buildwarden-driver-qemu/blob/v1.0.0-dev.1/docs/installation.md"
+  },
+  "location": "https://github.com/buildwarden/buildwarden-driver-qemu/releases/download/v1.0.0-dev.1/warden-driver-qemu-linux-amd64#sha256:695908cbd988e4f69de8051d037ccea99c7a8e5a6dbc4003dae244145d223674"
+}
