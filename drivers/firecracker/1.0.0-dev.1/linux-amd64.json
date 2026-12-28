@@ -1,0 +1,18 @@
+{
+  "name": "firecracker",
+  "version": "1.0.0-dev.1",
+  "spec_version": [
+    1
+  ],
+  "host": "linux/amd64",
+  "guests": [
+    "vm:linux/amd64"
+  ],
+  "external": {
+    "executables": [
+      "firecracker"
+    ],
+    "instructions": "https://github.com/buildwarden/buildwarden-driver-firecracker/blob/v1.0.0-dev.1/docs/installation.md"
+  },
+  "location": "https://github.com/buildwarden/buildwarden-driver-firecracker/releases/download/v1.0.0-dev.1/warden-driver-firecracker-linux-amd64#sha256:4ff4f32bc465913402bf0122a559f2d58f57b38ffeb6a61d3080d9fd81747aab"
+}
