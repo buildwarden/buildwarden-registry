@@ -3,7 +3,7 @@
 The registry's format is a seam specification of
 [buildwarden/buildwarden-specs](https://github.com/buildwarden/buildwarden-specs),
 which ships a black-box suite for it. `driver-registry/go.mod` pins the suite
-at a release, `driver-registry/v0.1.0-dev.1`, in a module of its own, so that
+at a release, `driver-registry/v0.1.0-dev.2`, in a module of its own, so that
 the registry's module has no dependency. It never names a commit and has no
 `replace` line.
 
