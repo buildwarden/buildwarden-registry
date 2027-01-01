@@ -1,0 +1,18 @@
+{
+  "name": "finch",
+  "version": "1.0.0-dev.2",
+  "spec_version": [
+    1
+  ],
+  "host": "darwin/arm64",
+  "guests": [
+    "container:linux/arm64"
+  ],
+  "external": {
+    "executables": [
+      "finch"
+    ],
+    "instructions": "https://github.com/buildwarden/buildwarden-driver-container/blob/v1.0.0-dev.2/docs/guide.md#requirements"
+  },
+  "location": "https://github.com/buildwarden/buildwarden-driver-container/releases/download/v1.0.0-dev.2/warden-driver-container-darwin-arm64#sha256:a475c826dcaef8265ff875ade32d3dcd0c29b8d3234e9e1b8943424b77ce4870"
+}
