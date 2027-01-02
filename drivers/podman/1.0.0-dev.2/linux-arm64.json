@@ -1,0 +1,18 @@
+{
+  "name": "podman",
+  "version": "1.0.0-dev.2",
+  "spec_version": [
+    1
+  ],
+  "host": "linux/arm64",
+  "guests": [
+    "container:linux/arm64"
+  ],
+  "external": {
+    "executables": [
+      "podman"
+    ],
+    "instructions": "https://github.com/buildwarden/buildwarden-driver-container/blob/v1.0.0-dev.2/docs/guide.md#requirements"
+  },
+  "location": "https://github.com/buildwarden/buildwarden-driver-container/releases/download/v1.0.0-dev.2/warden-driver-container-linux-arm64#sha256:37a9b18b9be26d82c5e259a26faa0c2017b3f6c57c74b7753a50d2b0c8023640"
+}

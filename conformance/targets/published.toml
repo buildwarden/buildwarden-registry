@@ -1,0 +1,5 @@
+# The registry at its address, as warden reads it.
+role = "registry"
+
+[registry]
+base = "https://buildwarden.github.io/buildwarden-registry/"

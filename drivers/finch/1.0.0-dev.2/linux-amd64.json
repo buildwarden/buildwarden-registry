@@ -1,0 +1,18 @@
+{
+  "name": "finch",
+  "version": "1.0.0-dev.2",
+  "spec_version": [
+    1
+  ],
+  "host": "linux/amd64",
+  "guests": [
+    "container:linux/amd64"
+  ],
+  "external": {
+    "executables": [
+      "finch"
+    ],
+    "instructions": "https://github.com/buildwarden/buildwarden-driver-container/blob/v1.0.0-dev.2/docs/guide.md#requirements"
+  },
+  "location": "https://github.com/buildwarden/buildwarden-driver-container/releases/download/v1.0.0-dev.2/warden-driver-container-linux-amd64#sha256:b9c2c39dfa2dc2c838b14a057f612d1394b707c3db0e1e3fb9ae1d5a3ab4b244"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "hyperv",
+  "version": "1.0.0-dev.1",
+  "spec_version": [
+    1
+  ],
+  "host": "windows/amd64",
+  "guests": [
+    "vm:windows/amd64"
+  ],
+  "external": {
+    "services": [
+      "BuildWardenHyperVService"
+    ],
+    "instructions": "https://github.com/buildwarden/buildwarden-driver-hyperv/blob/v1.0.0-dev.1/docs/service.md"
+  },
+  "location": "https://github.com/buildwarden/buildwarden-driver-hyperv/releases/download/v1.0.0-dev.1/warden-driver-hyperv-windows-amd64.exe#sha256:9759fc856bb129fb3b83ad6ae990bbabc9a6af5d2e55b12fa3d40e5b483f7f13"
+}

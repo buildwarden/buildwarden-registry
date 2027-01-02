@@ -1,0 +1,2 @@
+# An entry is the bytes its release holds: git converts no line ending.
+/drivers/** -text

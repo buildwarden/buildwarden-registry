@@ -1,0 +1,5 @@
+# What `make compile` writes.
+role = "registry"
+
+[registry]
+base = "../../dist"

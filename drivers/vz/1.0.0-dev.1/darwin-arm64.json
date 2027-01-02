@@ -1,0 +1,12 @@
+{
+  "name": "vz",
+  "version": "1.0.0-dev.1",
+  "spec_version": [
+    1
+  ],
+  "host": "darwin/arm64",
+  "guests": [
+    "vm:darwin/arm64"
+  ],
+  "location": "https://github.com/buildwarden/buildwarden-driver-vz/releases/download/v1.0.0-dev.1/warden-driver-vz-darwin-arm64#sha256:ba300fa80eaa2dd504fb17f7c3c600a62277db2b04167d1f4f328ea0e7ed4d35"
+}

@@ -4,12 +4,17 @@ BuildWarden's driver registry: one entry per released build of a driver, and
 the tool that checks the entries and compiles them into the files `warden`
 reads.
 
-The registry's format, and how `warden` selects and installs a driver from
-it, are designed in
+It is published at
+
+```
+https://buildwarden.github.io/buildwarden-registry/
+```
+
+The registry's format is the seam specification `driver-registry` in
+[`buildwarden/buildwarden-specs`](https://github.com/buildwarden/buildwarden-specs),
+whose suite holds the published files to it ([`conformance/`](conformance/)).
+How `warden` selects and installs a driver from a registry is designed in
 [Driver registry, selection and install](https://github.com/buildwarden/buildwarden/blob/main/docs/design/driver-registry.md).
-The format becomes the seam specification `driver-registry` in
-[`buildwarden/buildwarden-specs`](https://github.com/buildwarden/buildwarden-specs);
-until it is written, that design and `cmd/registry` are the reference.
 
 This registry is a default source, not a root of trust. Any directory or URL
 that holds the same files is a registry, and an operator's own is used as
@@ -66,6 +71,40 @@ An entry is the driver's own statement (what its `describe` prints) plus
 
 CI holds each of them on every pull request.
 
+## Adding a release
+
+A driver's release, a published GitHub release whose tag is `v` and the
+driver's version, has its entries as files named
+`registry-entry-<name>-<os>-<arch>.json`. In a clone of this repository, with
+`git` and a `gh` that is logged in:
+
+```console
+$ go run ./cmd/registry add buildwarden/buildwarden-driver-qemu v1.0.0-dev.1
+drivers/qemu/1.0.0-dev.1/darwin-arm64.json
+drivers/qemu/1.0.0-dev.1/linux-amd64.json
+opened https://github.com/buildwarden/buildwarden-registry/pull/7
+```
+
+It copies the entries byte for byte, checks them and the files they name, and
+opens a pull request, which a maintainer merges. A release is added whole or
+not at all: when an entry is refused, or is already here, nothing is pushed,
+and the fix is a new release of the driver. It works in a temporary worktree,
+so your checkout is not touched. `-base <branch>` adds to another branch than
+the one that is published. It exits 0 when the pull request is open, 1 when
+anything stopped it, and 2 when it is called wrongly; `go run` itself exits 1
+for both failures.
+
+## Withdrawing an entry
+
+An entry stays in the registry for good, but `warden` does not choose one that
+is withdrawn. In a pull request, add to the entry's file why:
+
+```json
+  "yanked": "boots no guest on QEMU 11"
+```
+
+and change nothing else in it.
+
 ## The compiled files
 
 `make compile` writes what a client reads, under `dist/`:
@@ -75,15 +114,29 @@ dist/drivers.json           the names this registry has
 dist/drivers/<name>.json    every entry of one driver, newest first
 ```
 
-Each carries `"registry_version": 1`. Publishing them, and the URL `warden`
-has as its default registry, are not set up yet.
+Each carries `"registry_version": 1`.
+
+## Publishing
+
+A merge to the publishing branch, `main`, publishes the registry:
+[`publish.yml`](.github/workflows/publish.yml) compiles it, runs the suite,
+deploys it to this repository's GitHub Pages site, waits until the address
+serves the new files and runs the suite there. A file may be served as it was
+for up to 10 minutes after a merge. The address itself has no page and
+answers 404, as does every name the registry does not have.
+
+A failed run is run again from its page. Only the branch's newest commit is
+deployed, so running an old one again changes nothing on the site. The old run
+may still fail: when only its last job, `served`, is run again, it waits 15
+minutes for files that a newer commit has replaced.
 
 ## Working here
 
 ```sh
-make test       # vet and test the tool
-make check      # check every entry
-make compile    # check, then write dist/
+make test         # vet and test the tool
+make check        # check every entry
+make compile      # check, then write dist/
+make conformance  # compile, then run the driver-registry suite over dist/
 ```
 
 `go run ./cmd/registry immutable -base origin/main` and `go run
