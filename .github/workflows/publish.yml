@@ -14,7 +14,7 @@ name: publish
 # restored, and every job has a timeout.
 on:
   push:
-    branches: [program/componentization]
+    branches: [main]
 
 permissions:
   contents: read

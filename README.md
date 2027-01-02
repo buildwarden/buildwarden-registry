@@ -118,24 +118,17 @@ Each carries `"registry_version": 1`.
 
 ## Publishing
 
-A merge to the publishing branch, `program/componentization`, publishes the
-registry: [`publish.yml`](.github/workflows/publish.yml) compiles it, runs the
-suite, deploys it to this repository's GitHub Pages site, waits until the
-address serves the new files and runs the suite there. A file may be served as
-it was for up to 10 minutes after a merge. The address itself has no page and
+A merge to the publishing branch, `main`, publishes the registry:
+[`publish.yml`](.github/workflows/publish.yml) compiles it, runs the suite,
+deploys it to this repository's GitHub Pages site, waits until the address
+serves the new files and runs the suite there. A file may be served as it was
+for up to 10 minutes after a merge. The address itself has no page and
 answers 404, as does every name the registry does not have.
 
 A failed run is run again from its page. Only the branch's newest commit is
 deployed, so running an old one again changes nothing on the site. The old run
 may still fail: when only its last job, `served`, is run again, it waits 15
 minutes for files that a newer commit has replaced.
-
-When the componentization program lands, `main` becomes the publishing branch:
-
-1. before the merge, let `main` deploy to the environment `github-pages`;
-2. the change that lands the program names `main` in `publish.yml` and in
-   `cmd/registry/add.go` (`publishingBranch`), and here;
-3. after the merge, stop `program/componentization` from deploying there.
 
 ## Working here
 

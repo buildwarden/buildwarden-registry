@@ -18,7 +18,7 @@ import (
 // publishingBranch is the branch whose entries are published, and so the one
 // a release is added to. .github/workflows/publish.yml names it too, and
 // TestOneBranchPublishes holds the two equal.
-const publishingBranch = "program/componentization"
+const publishingBranch = "main"
 
 // repositoryRE is a GitHub repository, <owner>/<repository>.
 var repositoryRE = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$`)
